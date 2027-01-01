@@ -72,7 +72,11 @@ function App() {
         setMessage('Account created. Please login.');
       }
     } catch (e) {
-      setMessage(e.response?.data?.message || 'Request failed');
+      const apiErrors = e.response?.data?.errors;
+      const details = Array.isArray(apiErrors) && apiErrors.length
+        ? apiErrors.map(err => err.message || err.msg || err.field).filter(Boolean).join('. ')
+        : '';
+      setMessage(details || e.response?.data?.message || 'Request failed');
     } finally {
       setAuthSubmitting(false);
     }
@@ -131,7 +135,7 @@ function AuthScreen({mode,setMode,form,setForm,onSubmit,message,submitting}) {
       <form onSubmit={onSubmit}>
         {mode==='register' && <input placeholder="Full name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>}
         <input type="email" placeholder="Email address" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} required/>
-        <input type="password" placeholder="Password (10+ characters)" minLength="10" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} required/>
+        <input type="password" placeholder={mode==='register' ? 'Password (10+ chars, upper, lower, number, symbol)' : 'Password'} minLength={mode==='register' ? 10 : 1} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} required/>
         {message && <div className="form-message">{message}</div>}
         <button className="primary wide" type="submit" disabled={submitting}>{submitting ? 'Please wait...' : (mode==='login'?'Sign in':'Create account')} <ArrowUpRight size={17}/></button>
       </form>
