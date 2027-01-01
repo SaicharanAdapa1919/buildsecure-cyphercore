@@ -1,8 +1,8 @@
 import axios from 'axios';
 
-// When deployed on Vercel together, default to relative '/api'
+// Default to the separate Vercel backend when deployed remotely without VITE_API_URL
 const defaultBaseUrl = typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1'
-  ? '/api'
+  ? 'https://buildsecure-backend.vercel.app/api'
   : 'http://localhost:5000/api';
 
 const api = axios.create({

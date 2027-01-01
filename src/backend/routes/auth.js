@@ -66,22 +66,24 @@ const registerRules = [
  * Secure is required when SameSite=None is used.
  */
 function cookieOptions() {
+  const isHttpLocal = process.env.COOKIE_SECURE === 'false';
   return [
     'HttpOnly',
     'Path=/',
-    'SameSite=None',
+    isHttpLocal ? 'SameSite=Lax' : 'SameSite=None',
     'Max-Age=7200',
-    'Secure'
+    ...(isHttpLocal ? [] : ['Secure'])
   ].join('; ');
 }
 
 function clearCookieOptions() {
+  const isHttpLocal = process.env.COOKIE_SECURE === 'false';
   return [
     'HttpOnly',
     'Path=/',
-    'SameSite=None',
+    isHttpLocal ? 'SameSite=Lax' : 'SameSite=None',
     'Max-Age=0',
-    'Secure'
+    ...(isHttpLocal ? [] : ['Secure'])
   ].join('; ');
 }
 

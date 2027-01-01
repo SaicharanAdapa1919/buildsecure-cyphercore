@@ -69,7 +69,7 @@ async function getFinancialProfile(userId) {
        AND t.transaction_date BETWEEN b.start_date AND b.end_date
      WHERE b.user_id=? AND b.start_date <= CURDATE()
        AND b.end_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
-     GROUP BY b.id
+     GROUP BY b.id, b.category, b.amount, b.start_date, b.end_date
      ORDER BY b.end_date ASC LIMIT 20`,
     [userId]
   );

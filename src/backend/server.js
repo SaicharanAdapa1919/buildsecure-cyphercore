@@ -17,8 +17,16 @@ requireSecureConfig();
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
+function normalizeOrigin(value) {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  normalizeOrigin(process.env.FRONTEND_URL),
   'https://buildsecure-frontend.vercel.app',
   'http://localhost:5173',
   'http://localhost:5174',
@@ -31,7 +39,7 @@ const mutationLimiter = rateLimit({
   limit: 120,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  skip: (req) => req.method === 'GET' || req.path.startsWith('/api/auth'),
+  skip: (req) => req.method === 'GET' || req.path.startsWith('/api/auth') || req.path.startsWith('/auth'),
   message: { success: false, message: 'Too many requests. Please slow down and try again later.' }
 });
 
@@ -44,7 +52,7 @@ app.use(helmet({
 }));
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
       return callback(null, true);
     }
     return callback(new Error('Not allowed by CORS'));

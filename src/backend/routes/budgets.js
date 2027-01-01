@@ -17,7 +17,7 @@ router.get('/', async (req, res, next) => {
         ON t.user_id=b.user_id AND t.category=b.category
         AND t.transaction_date BETWEEN b.start_date AND b.end_date
       WHERE b.user_id=?
-      GROUP BY b.id
+      GROUP BY b.id, b.category, b.amount, b.period, b.start_date, b.end_date
       ORDER BY b.start_date DESC, b.id DESC
     `, [req.user.id]);
     res.json({ success: true, data: rows });

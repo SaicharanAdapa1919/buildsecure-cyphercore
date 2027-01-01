@@ -4,6 +4,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis
 import api from './api';
 
 const categories = ['Food','Transport','Education','Shopping','Entertainment','Bills','Healthcare','Rent','Other'];
+const CHART_COLORS = ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#14b8a6','#64748b'];
 
 function App() {
   const [authenticated, setAuthenticated] = useState(false);
@@ -83,7 +84,7 @@ function App() {
   };
 
   if (checkingAuth) return <div className="auth-page"><div className="auth-card"><div className="loading-bar"/><p className="muted">Checking secure session...</p></div></div>;
-  if (!authenticated) return <AuthScreen mode={authMode} setMode={setAuthMode} form={authForm} setForm={setAuthForm} onSubmit={login} message={message} />;
+  if (!authenticated) return <AuthScreen mode={authMode} setMode={setAuthMode} form={authForm} setForm={setAuthForm} onSubmit={login} message={message} submitting={authSubmitting} />;
 
   const nav = [
     ['dashboard','Dashboard',LayoutDashboard],
@@ -119,7 +120,7 @@ function App() {
   );
 }
 
-function AuthScreen({mode,setMode,form,setForm,onSubmit,message}) {
+function AuthScreen({mode,setMode,form,setForm,onSubmit,message,submitting}) {
   return <div className="auth-page">
     <div className="auth-glow glow-one"/><div className="auth-glow glow-two"/>
     <div className="auth-card">
@@ -132,7 +133,7 @@ function AuthScreen({mode,setMode,form,setForm,onSubmit,message}) {
         <input type="email" placeholder="Email address" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} required/>
         <input type="password" placeholder="Password (10+ characters)" minLength="10" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} required/>
         {message && <div className="form-message">{message}</div>}
-        <button className="primary wide" type="submit">{mode==='login'?'Sign in':'Create account'} <ArrowUpRight size={17}/></button>
+        <button className="primary wide" type="submit" disabled={submitting}>{submitting ? 'Please wait...' : (mode==='login'?'Sign in':'Create account')} <ArrowUpRight size={17}/></button>
       </form>
       <button className="link-btn" onClick={()=>setMode(mode==='login'?'register':'login')}>{mode==='login'?'New to FinTrack? Create an account':'Already have an account? Sign in'}</button>
       <div className="secure-note"><ShieldCheck size={16}/> Your financial data is protected with secure authentication.</div>
@@ -152,7 +153,7 @@ function Dashboard({data}) {
     </div>
     <div className="grid-two">
       <section className="panel"><div className="panel-head"><div><h3>Spending by category</h3><p>Where your money is going</p></div></div>
-        {data.categories.length ? <ResponsiveContainer width="100%" height={280}><PieChart><Pie data={data.categories} dataKey="total" nameKey="category" innerRadius={75} outerRadius={105} paddingAngle={3}>{data.categories.map((_,i)=><Cell key={i}/>)}</Pie><Tooltip formatter={v=>`₹${Number(v).toLocaleString()}`}/></PieChart></ResponsiveContainer> : <div className="empty small">Add expenses to see your spending pattern.</div>}
+        {data.categories.length ? <ResponsiveContainer width="100%" height={280}><PieChart><Pie data={data.categories} dataKey="total" nameKey="category" innerRadius={75} outerRadius={105} paddingAngle={3}>{data.categories.map((_,i)=><Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]}/>)}</Pie><Tooltip formatter={v=>`₹${Number(v).toLocaleString()}`}/></PieChart></ResponsiveContainer> : <div className="empty small">Add expenses to see your spending pattern.</div>}
       </section>
       <section className="panel"><div className="panel-head"><div><h3>Budget health</h3><p>Current tracked budgets</p></div></div>
         {data.budgets.length ? data.budgets.slice(0,4).map(b=><BudgetProgress key={b.id} b={b}/>) : <div className="empty small">Create a budget to monitor your spending.</div>}
@@ -212,7 +213,7 @@ function Transactions({transactions,reload,setMessage}) {
       reload();
     } catch(e) {
       console.error('Transaction add error:', e);
-      setMessage(e.response?.data?.message || e.response?.data?.errors?.[0]?.msg || 'Unable to add transaction');
+      setMessage(e.response?.data?.message || e.response?.data?.errors?.[0]?.message || 'Unable to add transaction');
     }
   };
   const del = async id => { if(!confirm('Delete this transaction?')) return; try {await api.delete(`/transactions/${id}`); reload();} catch(e){setMessage('Unable to delete transaction');} };
@@ -289,13 +290,13 @@ const add = async e => {
       end_date: new Date().toISOString().slice(0, 10)
     });
 
-    setMessage('Transaction added successfully');
+    setMessage('Budget created successfully!');
     reload();
 
   } catch (e) {
     setMessage(
       e.response?.data?.message ||
-      'Unable to add transaction'
+      'Unable to create budget'
     );
   }
 };
@@ -304,7 +305,8 @@ const add = async e => {
 }
 
 function BudgetProgress({b}) {
-  const pct=Math.min(100,Math.round(Number(b.spent)/Number(b.amount)*100));
+  const limit = Number(b.amount);
+  const pct = limit > 0 ? Math.min(100, Math.round((Number(b.spent) / limit) * 100)) : 0;
   return <div className="progress-wrap"><div className="progress-meta"><span>₹{Number(b.spent).toLocaleString()} spent</span><span>₹{Number(b.amount).toLocaleString()}</span></div><div className="progress"><i style={{width:`${pct}%`}}/></div><small className={pct>=100?'over':''}>{pct}% used</small></div>;
 }
 

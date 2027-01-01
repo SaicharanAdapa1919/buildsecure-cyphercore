@@ -35,7 +35,7 @@ router.get('/', async (req, res, next) => {
       LEFT JOIN transactions t
         ON t.user_id=b.user_id AND t.category=b.category
         AND t.transaction_date BETWEEN b.start_date AND b.end_date
-      WHERE b.user_id=? GROUP BY b.id ORDER BY b.start_date DESC
+      WHERE b.user_id=? GROUP BY b.id, b.category, b.amount, b.start_date, b.end_date ORDER BY b.start_date DESC
     `, [req.user.id]);
 
     const income = Number(summaryRows[0].income);
